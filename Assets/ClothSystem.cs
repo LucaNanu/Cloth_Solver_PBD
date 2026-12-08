@@ -26,6 +26,20 @@ public class ClothSystem : MonoBehaviour
     public bool fixTopLeft = true;
     public bool fixTopRight = true;
 
+    [Header("Add Gust")]
+    [Tooltip("Apply the wind gust in PBDSolver. " +
+             "Can be toggled during Play mode.")]
+    public bool gust = false;
+
+    /// <summary>
+    /// Flip the gust on/off. Hook this to a UI Button's
+    /// OnClick() if you add an on-screen button.
+    /// </summary>
+    public void ToggleGust()
+    {
+        gust = !gust;
+    }
+
     public ClothParticle[] particles;
     public List<ClothConstraint> constraints;
 
@@ -142,6 +156,25 @@ public class ClothSystem : MonoBehaviour
                     AddConstraint(
                         particles[current],
                         particles[below]);
+                }
+
+                // Shear (diagonals)
+                if (i < particlesX - 1 && j < particlesY - 1)
+                {
+                    AddConstraint(particles[current], particles[GetIndex(i + 1, j + 1)]);
+                    AddConstraint(particles[GetIndex(i + 1, j)], particles[GetIndex(i, j + 1)]);
+                }
+
+                // Bending (skip one particle), kept soft
+                if (i < particlesX - 2)
+                {
+                    AddConstraint(particles[current], particles[GetIndex(i + 2, j)]);
+                    constraints[constraints.Count - 1].stiffness = 0.1f;
+                }
+                if (j < particlesY - 2)
+                {
+                    AddConstraint(particles[current], particles[GetIndex(i, j + 2)]);
+                    constraints[constraints.Count - 1].stiffness = 0.1f;
                 }
             }
         }
@@ -265,6 +298,22 @@ public class ClothSystem : MonoBehaviour
     // ============================================================
     // UTILITY
     // ============================================================
+
+    /// <summary>
+    /// Re-applies fixTopLeft / fixTopRight to the existing particles,
+    /// so the pins can be changed while the simulation runs.
+    /// </summary>
+    public void ApplyPins()
+    {
+        if (particles == null)
+            return;
+
+        particles[GetIndex(0, 0)]
+            .SetFixed(fixTopLeft);
+
+        particles[GetIndex(particlesX - 1, 0)]
+            .SetFixed(fixTopRight);
+    }
 
     public int GetIndex(int x, int y)
     {

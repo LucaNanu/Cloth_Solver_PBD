@@ -14,6 +14,7 @@ public class ClothConstraint
     /// Rest length of the constraint.
     /// </summary>
     public float restLength;
+    public float stiffness = 1f;
 
     public ClothConstraint(
         ClothParticle particleA,
@@ -64,7 +65,7 @@ public class ClothConstraint
         //
         // Δλ = -C / (wA + wB)
         //
-        float lambda = -C / wSum;
+        float lambda = -stiffness * C / wSum;
 
         Vector3 correction = lambda * direction;
 
