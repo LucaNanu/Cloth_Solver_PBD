@@ -6,3 +6,5 @@ Unity project to generate a 30 × 30 element mesh cloth, to understand the poten
 - Structural distance constraints
 - Iterative PBD solver
 - Fixed dt, independent of frame rate
+
+See [CHANGES.md](CHANGES.md) for the modifications added afterwards (damping, floor collision, gust, parameter-sweep logger).
