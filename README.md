@@ -12,8 +12,6 @@ Open one of the scenes in `Assets/Scenes` and press Play.
 
 ### `ClothHanging`: hanging cloth, with recording
 
-![Cloth hanging from its two top corners](Docs/cloth_hanging.png)
-
 ![The hanging cloth seen from above, with its shadow on the floor](Docs/cloth_hanging_side.png)
 
 The cloth starts horizontal, pinned at two corners, then swings down and settles under gravity.
