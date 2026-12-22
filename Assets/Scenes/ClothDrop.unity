@@ -148,7 +148,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2de92dfe59494314f82387a29012ffa1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ClothDropScene
-  shape: 1
+  shape: 0
   cube: {fileID: 862458991}
   sphere: {fileID: 161778161}
   clothDemo: {fileID: 564996672}
@@ -558,7 +558,6 @@ GameObject:
   - component: {fileID: 564996674}
   - component: {fileID: 564996673}
   - component: {fileID: 564996672}
-  - component: {fileID: 564996677}
   m_Layer: 0
   m_Name: Cloth
   m_TagString: Untagged
@@ -685,27 +684,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &564996677
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 564996671}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d2a88d1184435b949849ada76bde0a7c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ClothLogger
-  runSweep: 0
-  showButtons: 1
-  runs: []
-  minDuration: 10
-  maxDuration: 30
-  restSpeed: 0.01
-  outputFolder: ClothLogs
-  sampleInterval: 0.02
-  stepsPerFrame: 50
 --- !u!1 &735229953
 GameObject:
   m_ObjectHideFlags: 0
