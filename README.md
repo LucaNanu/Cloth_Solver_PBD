@@ -58,49 +58,49 @@ Particles are linked by three families of distance constraints:
 
 A force-based solver turns constraints into spring forces, which become unstable when the springs are stiff. PBD moves the **positions** directly until the constraints are satisfied, then derives the velocities from that movement. Each step of length $\Delta t$ does the following:
 
-1. **Apply external forces and damping**
+**1. Apply external forces and damping**
 
-   ```math
-   \mathbf{v}_i \leftarrow (\mathbf{v}_i + \mathbf{a}\,\Delta t)\, e^{-c\,\Delta t}
-   ```
+$$
+\mathbf{v}_i \leftarrow (\mathbf{v}_i + \mathbf{a} \Delta t)  e^{-c \Delta t}
+$$
 
-   where $\mathbf{a}$ is gravity plus any wind and $c$ is the damping coefficient.
+where $\mathbf{a}$ is gravity plus any wind and $c$ is the damping coefficient.
 
-2. **Predict the positions**
+**2. Predict the positions**
 
-   ```math
-   \mathbf{p}_i = \mathbf{x}_i + \mathbf{v}_i\,\Delta t
-   ```
+$$
+\mathbf{p}_i = \mathbf{x}_i + \mathbf{v}_i \Delta t
+$$
 
-3. **Project the constraints**, repeated for a number of iterations. Each constraint is solved in turn and immediately uses the positions corrected by the previous ones (Gauss–Seidel).
+**3. Project the constraints**, repeated for a number of iterations. Each constraint is solved in turn and immediately uses the positions corrected by the previous ones (Gauss–Seidel).
 
-4. **Update velocities and positions**
+**4. Update velocities and positions**
 
-   ```math
-   \mathbf{v}_i = \frac{\mathbf{p}_i - \mathbf{x}_i}{\Delta t}, \qquad \mathbf{x}_i \leftarrow \mathbf{p}_i
-   ```
+$$
+\mathbf{v}_i = \frac{\mathbf{p}_i - \mathbf{x}_i}{\Delta t}, \qquad \mathbf{x}_i \leftarrow \mathbf{p}_i
+$$
 
 ### Distance constraint
 
 Two connected particles must stay at their rest distance $L_0$:
 
-```math
+$$
 C(\mathbf{p}_1, \mathbf{p}_2) = |\mathbf{p}_1 - \mathbf{p}_2| - L_0 = 0
-```
+$$
 
 The correction acts along the line joining them and is shared according to the inverse masses, so the lighter particle moves more and momentum is conserved:
 
-```math
-\Delta\mathbf{p}_1 = -k\,\frac{w_1}{w_1 + w_2}\,C\,\mathbf{n}, \qquad \Delta\mathbf{p}_2 = +k\,\frac{w_2}{w_1 + w_2}\,C\,\mathbf{n}, \qquad \mathbf{n} = \frac{\mathbf{p}_1 - \mathbf{p}_2}{|\mathbf{p}_1 - \mathbf{p}_2|}
-```
+$$
+\Delta\mathbf{p}_1 = -k \frac{w_1}{w_1 + w_2} C \mathbf{n}, \qquad \Delta\mathbf{p}_2 = +k \frac{w_2}{w_1 + w_2} C \mathbf{n}, \qquad \mathbf{n} = \frac{\mathbf{p}_1 - \mathbf{p}_2}{|\mathbf{p}_1 - \mathbf{p}_2|}
+$$
 
 ### Collisions and friction
 
 A collision is an inequality constraint: the particle must stay at least a margin $h$ (the cloth thickness) away from the surface, whose signed distance is $d$:
 
-```math
+$$
 C(\mathbf{p}) = d(\mathbf{p}) - h \ge 0
-```
+$$
 
 It acts only when violated. The particle is pushed out along the radius of a sphere, or through the nearest face of a box. For particles in contact, the velocity into the surface is then removed, so there is no bounce, and the tangential velocity is multiplied by $1 - \mu$, where $\mu$ is the **Friction** parameter. This is a simplified model, not true Coulomb friction.
 
