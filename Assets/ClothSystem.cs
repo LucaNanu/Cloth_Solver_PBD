@@ -91,7 +91,7 @@ public class ClothSystem : MonoBehaviour
                 int index =
                     GetIndex(i, j);
 
-                // Cloth initially lies in the XY plane.
+                // Cloth initially lies flat in the XZ plane.
                 Vector3 position =
                     initialPosition +
                     new Vector3(

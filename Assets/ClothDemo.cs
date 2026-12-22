@@ -29,10 +29,10 @@ public class ClothDemo : MonoBehaviour
     public float damping = 1.0f;
 
     [Header("Collisions")]
-    [Tooltip("Box colliders the cloth collides with. " +
-             "If empty, every BoxCollider in the scene is used.")]
-    public List<BoxCollider> colliders =
-        new List<BoxCollider>();
+    [Tooltip("Box / sphere colliders the cloth collides with. " +
+             "If empty, every active one in the scene is used.")]
+    public List<Collider> colliders =
+        new List<Collider>();
 
     [Tooltip("Cloth thickness [m] kept above surfaces.")]
     [Min(0.0f)]
@@ -73,6 +73,10 @@ public class ClothDemo : MonoBehaviour
     private bool appliedFixTopLeft;
     private bool appliedFixTopRight;
 
+    // Pins the scene started with, restored by ResetSimulation().
+    private bool initialFixTopLeft;
+    private bool initialFixTopRight;
+
     private void Awake()
     {
         cloth =
@@ -99,9 +103,16 @@ public class ClothDemo : MonoBehaviour
             colliders.AddRange(
                 FindObjectsByType<BoxCollider>(
                     FindObjectsSortMode.None));
+
+            colliders.AddRange(
+                FindObjectsByType<SphereCollider>(
+                    FindObjectsSortMode.None));
         }
 
         solver.colliders = colliders;
+
+        initialFixTopLeft = cloth.fixTopLeft;
+        initialFixTopRight = cloth.fixTopRight;
 
         appliedFixTopLeft = cloth.fixTopLeft;
         appliedFixTopRight = cloth.fixTopRight;
@@ -210,8 +221,8 @@ public class ClothDemo : MonoBehaviour
 
     public void ResetSimulation()
     {
-        cloth.fixTopLeft = true;
-        cloth.fixTopRight = true;
+        cloth.fixTopLeft = initialFixTopLeft;
+        cloth.fixTopRight = initialFixTopRight;
 
         cloth.Initialize();
 

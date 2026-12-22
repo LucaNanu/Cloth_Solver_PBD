@@ -33,10 +33,11 @@ public class PBDSolver
     public float damping = 0.0f;
 
     /// <summary>
-    /// Static box colliders the cloth collides with (e.g. the floor).
+    /// Static box / sphere colliders the cloth collides with
+    /// (e.g. the floor). Other collider types are ignored.
     /// </summary>
-    public List<BoxCollider> colliders =
-        new List<BoxCollider>();
+    public List<Collider> colliders =
+        new List<Collider>();
 
     /// <summary>
     /// Distance [m] kept between particles and collider surfaces
@@ -151,6 +152,8 @@ public class PBDSolver
         // 3. SOLVE CONSTRAINTS
         // ========================================================
 
+        CacheColliders();
+
         for (int iteration = 0;
              iteration < iterations;
              iteration++)
@@ -215,9 +218,9 @@ public class PBDSolver
 
     /// <summary>
     /// Inequality constraint C(x) = signedDistance(x) - margin >= 0
-    /// for every particle against every box. A particle inside a
-    /// box (plus margin) is projected out along the face with the
-    /// smallest penetration.
+    /// for every particle against every collider. A particle inside
+    /// a box (plus margin) is projected out along the face with the
+    /// smallest penetration; inside a sphere, along the radius.
     /// </summary>
     private void SolveCollisions(bool resetContacts)
     {
@@ -229,29 +232,118 @@ public class PBDSolver
             if (particle.isFixed)
                 continue;
 
-            foreach (BoxCollider box in colliders)
+            foreach (ColliderData data in colliderData)
             {
-                if (box == null || !box.enabled)
-                    continue;
-
-                ProjectOutOfBox(particle, box);
+                if (data.isSphere)
+                    ProjectOutOfSphere(particle, data);
+                else
+                    ProjectOutOfBox(particle, data);
             }
         }
     }
 
+    /// <summary>
+    /// Collider state read once per step. Calling the Transform API
+    /// for every particle in every iteration dominated the step time.
+    /// </summary>
+    private class ColliderData
+    {
+        public bool isSphere;
+
+        // Sphere (world space, margin included in the radius).
+        public Vector3 worldCenter;
+        public float radius;
+
+        // Box.
+        public Matrix4x4 worldToLocal;
+        public Matrix4x4 localToWorld;
+        public Quaternion rotation;
+        public Vector3 localCenter;
+        public Vector3 half;
+        public Vector3 absScale;
+    }
+
+    private readonly List<ColliderData> colliderData =
+        new List<ColliderData>();
+
+    private void CacheColliders()
+    {
+        colliderData.Clear();
+
+        foreach (Collider collider in colliders)
+        {
+            if (collider == null ||
+                !collider.enabled ||
+                !collider.gameObject.activeInHierarchy)
+                continue;
+
+            Transform t = collider.transform;
+            Vector3 scale = t.lossyScale;
+
+            Vector3 absScale = new Vector3(
+                Mathf.Abs(scale.x),
+                Mathf.Abs(scale.y),
+                Mathf.Abs(scale.z));
+
+            if (collider is BoxCollider box)
+            {
+                colliderData.Add(new ColliderData
+                {
+                    worldToLocal = t.worldToLocalMatrix,
+                    localToWorld = t.localToWorldMatrix,
+                    rotation = t.rotation,
+                    localCenter = box.center,
+                    half = box.size * 0.5f,
+                    absScale = absScale,
+                });
+            }
+            else if (collider is SphereCollider sphere)
+            {
+                // Like Unity's physics, a non-uniformly scaled sphere
+                // stays a sphere, sized by the largest scale component.
+                float maxScale = Mathf.Max(
+                    absScale.x, absScale.y, absScale.z);
+
+                colliderData.Add(new ColliderData
+                {
+                    isSphere = true,
+                    worldCenter = t.TransformPoint(sphere.center),
+                    radius = sphere.radius * maxScale + collisionMargin,
+                });
+            }
+        }
+    }
+
+    private static void ProjectOutOfSphere(
+        ClothParticle particle,
+        ColliderData sphere)
+    {
+        Vector3 delta = particle.position - sphere.worldCenter;
+
+        float sqrDistance = delta.sqrMagnitude;
+
+        if (sqrDistance >= sphere.radius * sphere.radius)
+            return;
+
+        // At the exact centre every direction is valid: use up.
+        Vector3 normal = sqrDistance > 1e-12f
+            ? delta / Mathf.Sqrt(sqrDistance)
+            : Vector3.up;
+
+        particle.position =
+            sphere.worldCenter + normal * sphere.radius;
+        particle.contactNormal = normal;
+        particle.inContact = true;
+    }
+
     private void ProjectOutOfBox(
         ClothParticle particle,
-        BoxCollider box)
+        ColliderData box)
     {
-        Transform t = box.transform;
-        Vector3 scale = t.lossyScale;
-
         // Particle in the box's local space, relative to its centre.
         Vector3 local =
-            t.InverseTransformPoint(particle.position) -
-            box.center;
-
-        Vector3 half = box.size * 0.5f;
+            box.worldToLocal.MultiplyPoint3x4(particle.position) -
+            box.localCenter;
 
         // Per-axis penetration depth in world units (margin included).
         int bestAxis = -1;
@@ -259,10 +351,9 @@ public class PBDSolver
 
         for (int axis = 0; axis < 3; axis++)
         {
-            float s = Mathf.Abs(scale[axis]);
-
             float depth =
-                (half[axis] - Mathf.Abs(local[axis])) * s +
+                (box.half[axis] - Mathf.Abs(local[axis])) *
+                box.absScale[axis] +
                 collisionMargin;
 
             // Outside on this axis -> not colliding at all.
@@ -278,20 +369,18 @@ public class PBDSolver
 
         // Push to the surface (+ margin) of the closest face.
         float sign = local[bestAxis] >= 0.0f ? 1.0f : -1.0f;
-        float axisScale = Mathf.Abs(scale[bestAxis]);
 
         local[bestAxis] =
-            sign * (half[bestAxis] + collisionMargin / axisScale);
+            sign * (box.half[bestAxis] +
+                    collisionMargin / box.absScale[bestAxis]);
 
         particle.position =
-            t.TransformPoint(local + box.center);
+            box.localToWorld.MultiplyPoint3x4(local + box.localCenter);
 
         Vector3 localNormal = Vector3.zero;
         localNormal[bestAxis] = sign;
 
-        particle.contactNormal =
-            t.TransformDirection(localNormal).normalized;
-
+        particle.contactNormal = box.rotation * localNormal;
         particle.inContact = true;
     }
 }

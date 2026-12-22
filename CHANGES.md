@@ -76,6 +76,16 @@ Default parameter sets (13 runs):
   - The last line records the end time and whether the cloth reached rest.
 - *Runs*, duration, rest speed, sample interval and output folder are editable in the Inspector.
 
+## 7. Cloth drop scene — `ClothDropScene.cs`, `PBDSolver.cs`, `ClothConstraint.cs`
+
+- New scene `Assets/Scenes/ClothDrop.unity`: a horizontal cloth with no pinned corners starts at 2.5 m and falls onto a cube (1.2 m) or a sphere (1.5 m diameter) resting on the floor.
+- The obstacle is chosen with the **Shape** field of `Cloth Drop` or the on-screen button; **Restart** repeats the drop.
+- The solver now collides with `SphereCollider` as well as `BoxCollider`. Inactive objects are ignored.
+- `ClothDemo.ResetSimulation()` restores the pins the scene started with, instead of always pinning both corners.
+- Collisions are tested on particles only, so the scene uses a 0.04 m margin to keep the cube's edges from showing between particles. Friction is 0.9 because the cloth slowly slides off the sphere with 0.5.
+- Collider transforms are read once per step and the distance constraint is written per component: about 36 → 12 ms per step (10 iterations, 3 colliders, in the Editor).
+- Cloth self-collision is not modelled, so folds can pass through each other.
+
 ## Tooling
 
 - Added the `com.unity.pipeline` package, so the Editor can be controlled from the Unity CLI (`unity status`, `unity command ...`).

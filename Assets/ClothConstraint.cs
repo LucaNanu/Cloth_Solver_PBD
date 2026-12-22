@@ -34,16 +34,23 @@ public class ClothConstraint
     /// </summary>
     public void Solve()
     {
-        Vector3 delta =
-            particleA.position -
-            particleB.position;
+        // Written per component: this is the solver's hottest loop,
+        // and Vector3 operators are slow under Mono.
+        Vector3 a = particleA.position;
+        Vector3 b = particleB.position;
 
-        float distance = delta.magnitude;
+        float dx = a.x - b.x;
+        float dy = a.y - b.y;
+        float dz = a.z - b.z;
+
+        float distance =
+            Mathf.Sqrt(dx * dx + dy * dy + dz * dz);
 
         // Avoid division by zero.
         if (distance < 1e-8f)
             return;
 
+        // A fixed particle has inverseMass = 0, so it never moves.
         float wA = particleA.inverseMass;
         float wB = particleB.inverseMass;
 
@@ -52,8 +59,6 @@ public class ClothConstraint
         // Both particles are fixed.
         if (wSum <= 0.0f)
             return;
-
-        Vector3 direction = delta / distance;
 
         // Constraint:
         //
@@ -65,20 +70,22 @@ public class ClothConstraint
         //
         // Δλ = -C / (wA + wB)
         //
-        float lambda = -stiffness * C / wSum;
+        // Divided by the distance to normalize (dx, dy, dz).
+        //
+        float lambda = -stiffness * C / (wSum * distance);
 
-        Vector3 correction = lambda * direction;
+        float sA = wA * lambda;
+        float sB = wB * lambda;
 
-        if (!particleA.isFixed)
-        {
-            particleA.position +=
-                wA * correction;
-        }
+        a.x += sA * dx;
+        a.y += sA * dy;
+        a.z += sA * dz;
 
-        if (!particleB.isFixed)
-        {
-            particleB.position -=
-                wB * correction;
-        }
+        b.x -= sB * dx;
+        b.y -= sB * dy;
+        b.z -= sB * dz;
+
+        particleA.position = a;
+        particleB.position = b;
     }
 }
