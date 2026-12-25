@@ -102,6 +102,30 @@ $$
 
 It acts only when violated. The particle is pushed out along the radius of a sphere, or through the nearest face of a box. For particles in contact, the velocity into the surface is then removed, so there is no bounce, and the tangential velocity is multiplied by $1 - \mu$, where $\mu$ is the **Friction** parameter. This is a simplified model, not true Coulomb friction.
 
+### Results
+
+The next image shows the mean error at sufficient final time, $ t = 10\,s $ for simulations spanning from $ \Delta t = [0.005,0.01,0.02] $ and iterations per time step $ n_{\rm it} = [1, 5, 10, 40] $. The substeps is $ n_{\rm sub} = 1 $ for all simulations, apart for one where it is $ n_{\rm sub} = 10 $. The mean error (in \% in the figure) is computed as
+
+$$
+e_{\rm mean} = \frac{1}{N}\sum_{j=1}^{N} e_j,
+$$
+
+with the error for each particle $ j $ computed as
+
+$$ 
+e_j = \frac{\big|\,|\mathbf{x}_a - \mathbf{x}_b| - L_{0,j}\,\big|}{L_{0,j}},
+$$
+
+where $ \mathbf{x}_i, i \in \{ a,b \} $ is the position of the particle $ a $ or $ b $, $ L_{0,j} $ is the position. 
+
+It is well evident that decreasing $ \Delta t $ or increasing the iterations per time step $ n_{\rm it} $ the mean error decreases. A simulation was performed with $ \Delta t = 0.01, n_{\rm sub} = 10 $ (green diamond). The augmentation of the substeps per iterations leads to high decreace of the mean error.
+
+![Simuation mean error at 10s changing iterations and timestep](plots/final_mean_error.png)
+
+However, the price to pay for high substeps is the higher maximum particle speed $ v_{\rm part} $, as it can be seen in the next figure with the green diamont marker. All the speed are evaluated at $ t = 10\,s $. In general, maintaining the same substeps and increasing $ n_{\rm it} $, the maximum particle speed decreases.
+
+![Simulation final speed changing iterations and timestep](plots/final_speed.png)
+
 ### Limits of the model
 
 - **Stiffness depends on the solver settings.** More iterations or smaller time steps make the cloth stiffer. The sweep in `ClothHanging` measures this effect.
